@@ -1,0 +1,258 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+	<title>be1.ru</title>
+</head>
+<body>
+<p>&lt;!DOCTYPE html&gt;<br />
+&lt;html lang=&quot;ru&quot;&gt;<br />
+&lt;head&gt;<br />
+&nbsp; &lt;meta charset=&quot;UTF-8&quot;&gt;<br />
+&nbsp; &lt;title&gt;Masterfish 🐟&lt;/title&gt;<br />
+&nbsp; &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0, maximum-scale=1.0&quot;&gt;<br />
+&nbsp; &lt;style&gt;<br />
+&nbsp; &nbsp; body {<br />
+&nbsp; &nbsp; &nbsp; margin: 0;<br />
+&nbsp; &nbsp; &nbsp; padding: 0;<br />
+&nbsp; &nbsp; &nbsp; overflow: hidden;<br />
+&nbsp; &nbsp; &nbsp; background: linear-gradient(#b6ffb3, #68cc64);<br />
+&nbsp; &nbsp; &nbsp; font-family: Arial, sans-serif;<br />
+&nbsp; &nbsp; &nbsp; text-align: center;<br />
+&nbsp; &nbsp; &nbsp; color: #0a3d0a;<br />
+&nbsp; &nbsp; }<br />
+&nbsp; &nbsp; canvas {<br />
+&nbsp; &nbsp; &nbsp; display: block;<br />
+&nbsp; &nbsp; &nbsp; margin: 0 auto;<br />
+&nbsp; &nbsp; &nbsp; background: #c8facc;<br />
+&nbsp; &nbsp; &nbsp; border: 3px solid #0a3d0a;<br />
+&nbsp; &nbsp; }<br />
+&nbsp; &nbsp; #startScreen, #gameOverScreen, #leaderboardScreen {<br />
+&nbsp; &nbsp; &nbsp; position: absolute;<br />
+&nbsp; &nbsp; &nbsp; top: 0; left: 0;<br />
+&nbsp; &nbsp; &nbsp; width: 100%; height: 100%;<br />
+&nbsp; &nbsp; &nbsp; background: rgba(0,0,0,0.5);<br />
+&nbsp; &nbsp; &nbsp; display: flex;<br />
+&nbsp; &nbsp; &nbsp; flex-direction: column;<br />
+&nbsp; &nbsp; &nbsp; align-items: center;<br />
+&nbsp; &nbsp; &nbsp; justify-content: center;<br />
+&nbsp; &nbsp; &nbsp; color: white;<br />
+&nbsp; &nbsp; &nbsp; font-size: 20px;<br />
+&nbsp; &nbsp; }<br />
+&nbsp; &nbsp; button {<br />
+&nbsp; &nbsp; &nbsp; margin-top: 15px;<br />
+&nbsp; &nbsp; &nbsp; padding: 10px 20px;<br />
+&nbsp; &nbsp; &nbsp; font-size: 18px;<br />
+&nbsp; &nbsp; &nbsp; border: none;<br />
+&nbsp; &nbsp; &nbsp; border-radius: 8px;<br />
+&nbsp; &nbsp; &nbsp; background: #2eb82e;<br />
+&nbsp; &nbsp; &nbsp; color: white;<br />
+&nbsp; &nbsp; &nbsp; cursor: pointer;<br />
+&nbsp; &nbsp; }<br />
+&nbsp; &nbsp; input {<br />
+&nbsp; &nbsp; &nbsp; padding: 8px;<br />
+&nbsp; &nbsp; &nbsp; border-radius: 6px;<br />
+&nbsp; &nbsp; &nbsp; border: 1px solid #0a3d0a;<br />
+&nbsp; &nbsp; &nbsp; margin-top: 10px;<br />
+&nbsp; &nbsp; &nbsp; text-align: center;<br />
+&nbsp; &nbsp; }<br />
+&nbsp; &lt;/style&gt;<br />
+&lt;/head&gt;<br />
+&lt;body&gt;<br />
+&nbsp; &lt;canvas id=&quot;gameCanvas&quot; width=&quot;360&quot; height=&quot;520&quot;&gt;&lt;/canvas&gt;</p>
+
+<p>&nbsp; &lt;div id=&quot;startScreen&quot;&gt;<br />
+&nbsp; &nbsp; &lt;h1&gt;🐱 Masterfish 🐟&lt;/h1&gt;<br />
+&nbsp; &nbsp; &lt;p&gt;Поймай как можно больше рыбок!&lt;/p&gt;<br />
+&nbsp; &nbsp; &lt;input type=&quot;text&quot; id=&quot;playerName&quot; placeholder=&quot;Введите имя&quot;&gt;<br />
+&nbsp; &nbsp; &lt;button onclick=&quot;startGame()&quot;&gt;Старт&lt;/button&gt;<br />
+&nbsp; &lt;/div&gt;</p>
+
+<p>&nbsp; &lt;div id=&quot;gameOverScreen&quot; style=&quot;display:none;&quot;&gt;<br />
+&nbsp; &nbsp; &lt;h2&gt;Игра окончена!&lt;/h2&gt;<br />
+&nbsp; &nbsp; &lt;p id=&quot;finalScore&quot;&gt;&lt;/p&gt;<br />
+&nbsp; &nbsp; &lt;button onclick=&quot;restartGame()&quot;&gt;Играть снова&lt;/button&gt;<br />
+&nbsp; &nbsp; &lt;button onclick=&quot;showLeaderboard()&quot;&gt;Таблица лидеров&lt;/button&gt;<br />
+&nbsp; &lt;/div&gt;</p>
+
+<p>&nbsp; &lt;div id=&quot;leaderboardScreen&quot; style=&quot;display:none;&quot;&gt;<br />
+&nbsp; &nbsp; &lt;h2&gt;🏆 Таблица лидеров&lt;/h2&gt;<br />
+&nbsp; &nbsp; &lt;ol id=&quot;leaderboard&quot;&gt;&lt;/ol&gt;<br />
+&nbsp; &nbsp; &lt;button onclick=&quot;closeLeaderboard()&quot;&gt;Назад&lt;/button&gt;<br />
+&nbsp; &lt;/div&gt;</p>
+
+<p>&nbsp; &lt;script&gt;<br />
+&nbsp; &nbsp; const canvas = document.getElementById(&quot;gameCanvas&quot;);<br />
+&nbsp; &nbsp; const ctx = canvas.getContext(&quot;2d&quot;);</p>
+
+<p>&nbsp; &nbsp; let cat, fishList, score, gameInterval, playerName;</p>
+
+<p>&nbsp; &nbsp; // Локальное хранилище рекордов<br />
+&nbsp; &nbsp; let leaderboard = JSON.parse(localStorage.getItem(&quot;leaderboard&quot;)) || [];</p>
+
+<p>&nbsp; &nbsp; class Cat {<br />
+&nbsp; &nbsp; &nbsp; constructor() {<br />
+&nbsp; &nbsp; &nbsp; &nbsp; this.x = canvas.width/2;<br />
+&nbsp; &nbsp; &nbsp; &nbsp; this.y = canvas.height - 60;<br />
+&nbsp; &nbsp; &nbsp; &nbsp; this.width = 60;<br />
+&nbsp; &nbsp; &nbsp; &nbsp; this.height = 50;<br />
+&nbsp; &nbsp; &nbsp; &nbsp; this.speed = 5;<br />
+&nbsp; &nbsp; &nbsp; }<br />
+&nbsp; &nbsp; &nbsp; draw() {<br />
+&nbsp; &nbsp; &nbsp; &nbsp; ctx.fillStyle = &quot;#fff&quot;;<br />
+&nbsp; &nbsp; &nbsp; &nbsp; ctx.beginPath();<br />
+&nbsp; &nbsp; &nbsp; &nbsp; ctx.ellipse(this.x, this.y, this.width/2, this.height/2, 0, 0, Math.PI*2);<br />
+&nbsp; &nbsp; &nbsp; &nbsp; ctx.fill();</p>
+
+<p>&nbsp; &nbsp; &nbsp; &nbsp; // ушки<br />
+&nbsp; &nbsp; &nbsp; &nbsp; ctx.fillStyle = &quot;#fff&quot;;<br />
+&nbsp; &nbsp; &nbsp; &nbsp; ctx.beginPath();<br />
+&nbsp; &nbsp; &nbsp; &nbsp; ctx.moveTo(this.x-20, this.y-20);<br />
+&nbsp; &nbsp; &nbsp; &nbsp; ctx.lineTo(this.x-10, this.y-40);<br />
+&nbsp; &nbsp; &nbsp; &nbsp; ctx.lineTo(this.x, this.y-20);<br />
+&nbsp; &nbsp; &nbsp; &nbsp; ctx.fill();<br />
+&nbsp; &nbsp; &nbsp; &nbsp; ctx.beginPath();<br />
+&nbsp; &nbsp; &nbsp; &nbsp; ctx.moveTo(this.x+20, this.y-20);<br />
+&nbsp; &nbsp; &nbsp; &nbsp; ctx.lineTo(this.x+10, this.y-40);<br />
+&nbsp; &nbsp; &nbsp; &nbsp; ctx.lineTo(this.x, this.y-20);<br />
+&nbsp; &nbsp; &nbsp; &nbsp; ctx.fill();</p>
+
+<p>&nbsp; &nbsp; &nbsp; &nbsp; // глаза<br />
+&nbsp; &nbsp; &nbsp; &nbsp; ctx.fillStyle = &quot;#000&quot;;<br />
+&nbsp; &nbsp; &nbsp; &nbsp; ctx.beginPath();<br />
+&nbsp; &nbsp; &nbsp; &nbsp; ctx.arc(this.x-10, this.y, 4, 0, Math.PI*2);<br />
+&nbsp; &nbsp; &nbsp; &nbsp; ctx.arc(this.x+10, this.y, 4, 0, Math.PI*2);<br />
+&nbsp; &nbsp; &nbsp; &nbsp; ctx.fill();</p>
+
+<p>&nbsp; &nbsp; &nbsp; &nbsp; // рот<br />
+&nbsp; &nbsp; &nbsp; &nbsp; ctx.beginPath();<br />
+&nbsp; &nbsp; &nbsp; &nbsp; ctx.arc(this.x, this.y+10, 6, 0, Math.PI);<br />
+&nbsp; &nbsp; &nbsp; &nbsp; ctx.stroke();</p>
+
+<p>&nbsp; &nbsp; &nbsp; &nbsp; // усы<br />
+&nbsp; &nbsp; &nbsp; &nbsp; ctx.beginPath();<br />
+&nbsp; &nbsp; &nbsp; &nbsp; ctx.moveTo(this.x-15, this.y+5);<br />
+&nbsp; &nbsp; &nbsp; &nbsp; ctx.lineTo(this.x-30, this.y+5);<br />
+&nbsp; &nbsp; &nbsp; &nbsp; ctx.moveTo(this.x-15, this.y);<br />
+&nbsp; &nbsp; &nbsp; &nbsp; ctx.lineTo(this.x-30, this.y-2);<br />
+&nbsp; &nbsp; &nbsp; &nbsp; ctx.moveTo(this.x-15, this.y+10);<br />
+&nbsp; &nbsp; &nbsp; &nbsp; ctx.lineTo(this.x-30, this.y+12);<br />
+&nbsp; &nbsp; &nbsp; &nbsp; ctx.moveTo(this.x+15, this.y+5);<br />
+&nbsp; &nbsp; &nbsp; &nbsp; ctx.lineTo(this.x+30, this.y+5);<br />
+&nbsp; &nbsp; &nbsp; &nbsp; ctx.moveTo(this.x+15, this.y);<br />
+&nbsp; &nbsp; &nbsp; &nbsp; ctx.lineTo(this.x+30, this.y-2);<br />
+&nbsp; &nbsp; &nbsp; &nbsp; ctx.moveTo(this.x+15, this.y+10);<br />
+&nbsp; &nbsp; &nbsp; &nbsp; ctx.lineTo(this.x+30, this.y+12);<br />
+&nbsp; &nbsp; &nbsp; &nbsp; ctx.stroke();<br />
+&nbsp; &nbsp; &nbsp; }<br />
+&nbsp; &nbsp; }</p>
+
+<p>&nbsp; &nbsp; class Fish {<br />
+&nbsp; &nbsp; &nbsp; constructor(type=&quot;normal&quot;) {<br />
+&nbsp; &nbsp; &nbsp; &nbsp; this.x = Math.random() * (canvas.width-30) + 15;<br />
+&nbsp; &nbsp; &nbsp; &nbsp; this.y = -20;<br />
+&nbsp; &nbsp; &nbsp; &nbsp; this.size = 20;<br />
+&nbsp; &nbsp; &nbsp; &nbsp; this.speed = 2 + Math.random()*2;<br />
+&nbsp; &nbsp; &nbsp; &nbsp; this.type = type;<br />
+&nbsp; &nbsp; &nbsp; }<br />
+&nbsp; &nbsp; &nbsp; draw() {<br />
+&nbsp; &nbsp; &nbsp; &nbsp; if(this.type===&quot;normal&quot;) ctx.fillStyle = &quot;orange&quot;;<br />
+&nbsp; &nbsp; &nbsp; &nbsp; if(this.type===&quot;bonus&quot;) ctx.fillStyle = &quot;gold&quot;;<br />
+&nbsp; &nbsp; &nbsp; &nbsp; if(this.type===&quot;danger&quot;) ctx.fillStyle = &quot;red&quot;;<br />
+&nbsp; &nbsp; &nbsp; &nbsp; ctx.beginPath();<br />
+&nbsp; &nbsp; &nbsp; &nbsp; ctx.ellipse(this.x, this.y, this.size, this.size/2, 0, 0, Math.PI*2);<br />
+&nbsp; &nbsp; &nbsp; &nbsp; ctx.fill();<br />
+&nbsp; &nbsp; &nbsp; }<br />
+&nbsp; &nbsp; }</p>
+
+<p>&nbsp; &nbsp; function startGame() {<br />
+&nbsp; &nbsp; &nbsp; playerName = document.getElementById(&quot;playerName&quot;).value || &quot;Игрок&quot;;<br />
+&nbsp; &nbsp; &nbsp; document.getElementById(&quot;startScreen&quot;).style.display = &quot;none&quot;;<br />
+&nbsp; &nbsp; &nbsp; document.getElementById(&quot;gameOverScreen&quot;).style.display = &quot;none&quot;;</p>
+
+<p>&nbsp; &nbsp; &nbsp; cat = new Cat();<br />
+&nbsp; &nbsp; &nbsp; fishList = [];<br />
+&nbsp; &nbsp; &nbsp; score = 0;</p>
+
+<p>&nbsp; &nbsp; &nbsp; gameInterval = setInterval(updateGame, 20);</p>
+
+<p>&nbsp; &nbsp; &nbsp; // управление на мобильном<br />
+&nbsp; &nbsp; &nbsp; window.addEventListener(&quot;touchstart&quot;, handleTouch);<br />
+&nbsp; &nbsp; &nbsp; window.addEventListener(&quot;touchmove&quot;, handleTouch);<br />
+&nbsp; &nbsp; }</p>
+
+<p>&nbsp; &nbsp; function updateGame() {<br />
+&nbsp; &nbsp; &nbsp; ctx.clearRect(0,0,canvas.width,canvas.height);</p>
+
+<p>&nbsp; &nbsp; &nbsp; if(Math.random()&lt;0.03) {<br />
+&nbsp; &nbsp; &nbsp; &nbsp; let type = &quot;normal&quot;;<br />
+&nbsp; &nbsp; &nbsp; &nbsp; let r = Math.random();<br />
+&nbsp; &nbsp; &nbsp; &nbsp; if(r&lt;0.1) type=&quot;bonus&quot;;<br />
+&nbsp; &nbsp; &nbsp; &nbsp; if(r&gt;0.9) type=&quot;danger&quot;;<br />
+&nbsp; &nbsp; &nbsp; &nbsp; fishList.push(new Fish(type));<br />
+&nbsp; &nbsp; &nbsp; }</p>
+
+<p>&nbsp; &nbsp; &nbsp; fishList.forEach(f=&gt; {<br />
+&nbsp; &nbsp; &nbsp; &nbsp; f.y += f.speed;<br />
+&nbsp; &nbsp; &nbsp; &nbsp; f.draw();<br />
+&nbsp; &nbsp; &nbsp; });</p>
+
+<p>&nbsp; &nbsp; &nbsp; // проверить столкновения<br />
+&nbsp; &nbsp; &nbsp; fishList = fishList.filter(f =&gt; {<br />
+&nbsp; &nbsp; &nbsp; &nbsp; if(f.y &gt; canvas.height) return false;<br />
+&nbsp; &nbsp; &nbsp; &nbsp; if(Math.abs(f.x-cat.x)&lt;30 &amp;&amp; Math.abs(f.y-cat.y)&lt;30){<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; if(f.type===&quot;normal&quot;) score++;<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; if(f.type===&quot;bonus&quot;) score+=5;<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; if(f.type===&quot;danger&quot;) endGame();<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; return false;<br />
+&nbsp; &nbsp; &nbsp; &nbsp; }<br />
+&nbsp; &nbsp; &nbsp; &nbsp; return true;<br />
+&nbsp; &nbsp; &nbsp; });</p>
+
+<p>&nbsp; &nbsp; &nbsp; cat.draw();</p>
+
+<p>&nbsp; &nbsp; &nbsp; ctx.fillStyle = &quot;#0a3d0a&quot;;<br />
+&nbsp; &nbsp; &nbsp; ctx.font = &quot;18px Arial&quot;;<br />
+&nbsp; &nbsp; &nbsp; ctx.fillText(&quot;Очки: &quot; + score, 10, 20);<br />
+&nbsp; &nbsp; }</p>
+
+<p>&nbsp; &nbsp; function endGame() {<br />
+&nbsp; &nbsp; &nbsp; clearInterval(gameInterval);<br />
+&nbsp; &nbsp; &nbsp; document.getElementById(&quot;gameOverScreen&quot;).style.display = &quot;flex&quot;;<br />
+&nbsp; &nbsp; &nbsp; document.getElementById(&quot;finalScore&quot;).innerText = `${playerName}, твой счет: ${score}`;</p>
+
+<p>&nbsp; &nbsp; &nbsp; leaderboard.push({name: playerName, score});<br />
+&nbsp; &nbsp; &nbsp; leaderboard.sort((a,b)=&gt;b.score-a.score);<br />
+&nbsp; &nbsp; &nbsp; leaderboard = leaderboard.slice(0,10);<br />
+&nbsp; &nbsp; &nbsp; localStorage.setItem(&quot;leaderboard&quot;, JSON.stringify(leaderboard));<br />
+&nbsp; &nbsp; }</p>
+
+<p>&nbsp; &nbsp; function restartGame() {<br />
+&nbsp; &nbsp; &nbsp; startGame();<br />
+&nbsp; &nbsp; }</p>
+
+<p>&nbsp; &nbsp; function showLeaderboard() {<br />
+&nbsp; &nbsp; &nbsp; document.getElementById(&quot;gameOverScreen&quot;).style.display = &quot;none&quot;;<br />
+&nbsp; &nbsp; &nbsp; document.getElementById(&quot;leaderboardScreen&quot;).style.display = &quot;flex&quot;;<br />
+&nbsp; &nbsp; &nbsp; const list = document.getElementById(&quot;leaderboard&quot;);<br />
+&nbsp; &nbsp; &nbsp; list.innerHTML = &quot;&quot;;<br />
+&nbsp; &nbsp; &nbsp; leaderboard.forEach(p=&gt;{<br />
+&nbsp; &nbsp; &nbsp; &nbsp; const li=document.createElement(&quot;li&quot;);<br />
+&nbsp; &nbsp; &nbsp; &nbsp; li.textContent = `${p.name}: ${p.score}`;<br />
+&nbsp; &nbsp; &nbsp; &nbsp; list.appendChild(li);<br />
+&nbsp; &nbsp; &nbsp; });<br />
+&nbsp; &nbsp; }</p>
+
+<p>&nbsp; &nbsp; function closeLeaderboard() {<br />
+&nbsp; &nbsp; &nbsp; document.getElementById(&quot;leaderboardScreen&quot;).style.display=&quot;none&quot;;<br />
+&nbsp; &nbsp; &nbsp; document.getElementById(&quot;startScreen&quot;).style.display=&quot;flex&quot;;<br />
+&nbsp; &nbsp; }</p>
+
+<p>&nbsp; &nbsp; function handleTouch(e) {<br />
+&nbsp; &nbsp; &nbsp; let touch = e.touches[0];<br />
+&nbsp; &nbsp; &nbsp; cat.x = touch.clientX - canvas.getBoundingClientRect().left;<br />
+&nbsp; &nbsp; }<br />
+&nbsp; &lt;/script&gt;<br />
+&lt;/body&gt;<br />
+&lt;/html&gt;</p>
+</body>
+</html>
